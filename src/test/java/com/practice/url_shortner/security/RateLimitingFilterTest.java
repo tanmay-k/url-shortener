@@ -18,7 +18,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.practice.url_shortner.configuration.RateLimitProperties;
 
 import jakarta.servlet.FilterChain;
@@ -37,7 +38,7 @@ class RateLimitingFilterTest {
 	@Mock
 	private FilterChain filterChain;
 
-	private final ObjectMapper objectMapper = new ObjectMapper();
+	private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
 	@AfterEach
 	void tearDown() {

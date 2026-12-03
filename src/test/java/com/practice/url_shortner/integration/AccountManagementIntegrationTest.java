@@ -19,8 +19,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.entity.RefreshTokenEntity;
 import com.practice.url_shortner.entity.UserEntity;
@@ -89,7 +89,7 @@ class AccountManagementIntegrationTest {
 	private String register(String userName) throws Exception {
 		String body = registerRaw(userName, PASSWORD).andExpect(status().isCreated()).andReturn().getResponse()
 				.getContentAsString();
-		return objectMapper.readTree(body).get("recoveryCode").asText();
+		return objectMapper.readTree(body).get("recoveryCode").asString();
 	}
 
 	private ResultActions loginRaw(String userName, String password) throws Exception {
@@ -116,7 +116,7 @@ class AccountManagementIntegrationTest {
 	private String createShortCode(String accessToken) throws Exception {
 		String body = createShortUrl(accessToken).andExpect(status().isOk()).andReturn().getResponse()
 				.getContentAsString();
-		return objectMapper.readTree(body).get("shortCode").asText();
+		return objectMapper.readTree(body).get("shortCode").asString();
 	}
 
 	private ResultActions changePassword(String accessToken, String current, String next) throws Exception {
@@ -143,7 +143,7 @@ class AccountManagementIntegrationTest {
 	private String resetOk(String userName, String recoveryCode, String newPassword) throws Exception {
 		String body = reset(userName, recoveryCode, newPassword).andExpect(status().isOk()).andReturn().getResponse()
 				.getContentAsString();
-		return objectMapper.readTree(body).get("recoveryCode").asText();
+		return objectMapper.readTree(body).get("recoveryCode").asString();
 	}
 
 	private void assertError(ResultActions result, ErrorCode expected) throws Exception {
@@ -361,7 +361,7 @@ class AccountManagementIntegrationTest {
 
 		String body = newRecoveryCode(session.token(), PASSWORD).andExpect(status().isOk()).andReturn().getResponse()
 				.getContentAsString();
-		String newCode = objectMapper.readTree(body).get("recoveryCode").asText();
+		String newCode = objectMapper.readTree(body).get("recoveryCode").asString();
 
 		assertThat(newCode).isNotEqualTo(oldCode);
 		createShortUrl(session.token()).andExpect(status().isOk());
@@ -381,7 +381,7 @@ class AccountManagementIntegrationTest {
 		String body = newRecoveryCode(session.token(), PASSWORD).andExpect(status().isOk()).andReturn().getResponse()
 				.getContentAsString();
 
-		resetOk(userName, objectMapper.readTree(body).get("recoveryCode").asText(), NEW_PASSWORD);
+		resetOk(userName, objectMapper.readTree(body).get("recoveryCode").asString(), NEW_PASSWORD);
 	}
 
 	@Test
@@ -426,7 +426,7 @@ class AccountManagementIntegrationTest {
 				.andReturn().getResponse().getContentAsString();
 
 		JsonNode body = objectMapper.readTree(rightPassword);
-		assertThat(body.get("errorCode").asText()).isEqualTo(ErrorCode.INVALID_CREDENTIALS.getErrorCode());
+		assertThat(body.get("errorCode").asString()).isEqualTo(ErrorCode.INVALID_CREDENTIALS.getErrorCode());
 		assertThat(rightPassword).isEqualTo(wrongPassword);
 	}
 
