@@ -47,7 +47,7 @@ class UserServiceImplTest {
 	private IUserRepository userRepository;
 
 	@Mock
-	private UserDetailsManagerImpl userDetailsManager;
+	private UserDetailsServiceImpl userDetailsService;
 
 	@Mock
 	private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
@@ -60,7 +60,7 @@ class UserServiceImplTest {
 	@org.junit.jupiter.api.BeforeEach
 	void setUp() {
 		userService = new UserServiceImpl(authenticationManager, jwtUtils, tokenRevocationService, refreshTokenService,
-				userRepository, userDetailsManager, passwordEncoder, passwordPolicy);
+				userRepository, userDetailsService, passwordEncoder, passwordPolicy);
 	}
 
 	@Test

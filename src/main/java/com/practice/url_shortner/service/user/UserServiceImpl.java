@@ -46,7 +46,7 @@ public class UserServiceImpl implements IUserService {
 
 	private final IUserRepository userRepository;
 
-	private final UserDetailsManagerImpl userDetailsManager;
+	private final UserDetailsServiceImpl userDetailsService;
 
 	private final PasswordEncoder passwordEncoder;
 
@@ -89,7 +89,7 @@ public class UserServiceImpl implements IUserService {
 	public RecoveryCodeResponseRecord register(CreateUserRequest request) {
 		passwordPolicy.validate(request.password());
 		String recoveryCode = RecoveryCodeUtils.generate();
-		userDetailsManager.createUser(
+		userDetailsService.createUser(
 				new User(request.userName(), passwordEncoder.encode(request.password()), Collections.emptyList()),
 				RecoveryCodeUtils.hash(recoveryCode));
 		log.info("User {} registered.", request.userName());
