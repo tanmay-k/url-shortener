@@ -27,12 +27,12 @@ import com.practice.url_shortner.repository.IUserRepository;
  */
 @SpringBootTest
 @ActiveProfiles("test")
-class UserDetailsManagerImplConcurrencyTest {
+class UserDetailsServiceImplConcurrencyTest {
 
 	private static final String USERNAME = "race-user";
 
 	@Autowired
-	private UserDetailsManagerImpl userDetailsManager;
+	private UserDetailsServiceImpl userDetailsService;
 
 	@Autowired
 	private IUserRepository userRepository;
@@ -44,10 +44,10 @@ class UserDetailsManagerImplConcurrencyTest {
 
 	@Test
 	void createUser_sequentialDuplicate_isRejectedByPreCheck() {
-		userDetailsManager.createUser(newUser());
+		userDetailsService.createUser(newUser(), null);
 
 		CustomException ex = org.junit.jupiter.api.Assertions.assertThrows(CustomException.class,
-				() -> userDetailsManager.createUser(newUser()));
+				() -> userDetailsService.createUser(newUser(), null));
 
 		assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.USER_NAME_NOT_AVAILABLE);
 	}
@@ -63,7 +63,7 @@ class UserDetailsManagerImplConcurrencyTest {
 				Callable<Throwable> task = () -> {
 					barrier.await();
 					try {
-						userDetailsManager.createUser(newUser());
+						userDetailsService.createUser(newUser(), null);
 						return null;
 					} catch (Throwable t) {
 						return t;

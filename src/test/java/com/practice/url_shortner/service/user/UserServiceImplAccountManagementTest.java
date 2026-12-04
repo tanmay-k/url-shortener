@@ -57,7 +57,7 @@ class UserServiceImplAccountManagementTest {
 	private IUserRepository userRepository;
 
 	@Mock
-	private UserDetailsManagerImpl userDetailsManager;
+	private UserDetailsServiceImpl userDetailsService;
 
 	@Mock
 	private PasswordEncoder passwordEncoder;
@@ -72,7 +72,7 @@ class UserServiceImplAccountManagementTest {
 	@BeforeEach
 	void setUp() {
 		userService = new UserServiceImpl(authenticationManager, jwtUtils, tokenRevocationService,
-				refreshTokenService, userRepository, userDetailsManager, passwordEncoder, passwordPolicy);
+				refreshTokenService, userRepository, userDetailsService, passwordEncoder, passwordPolicy);
 		user = TestDataFactory.aUserEntity(u -> {
 			u.setId(USER_ID);
 			u.setPassword("stored-hash");
@@ -100,7 +100,7 @@ class UserServiceImplAccountManagementTest {
 		verify(passwordPolicy).validate("test-password");
 		ArgumentCaptor<User> created = ArgumentCaptor.forClass(User.class);
 		ArgumentCaptor<String> storedHash = ArgumentCaptor.forClass(String.class);
-		verify(userDetailsManager).createUser(created.capture(), storedHash.capture());
+		verify(userDetailsService).createUser(created.capture(), storedHash.capture());
 		assertThat(created.getValue().getUsername()).isEqualTo("test-user");
 		assertThat(created.getValue().getPassword()).isEqualTo("encoded-password");
 		assertThat(response.recoveryCode()).matches("([A-Z2-7]{4}-){5}[A-Z2-7]{4}");
@@ -115,14 +115,14 @@ class UserServiceImplAccountManagementTest {
 		assertErrorCode(() -> userService.register(new CreateUserRequest("test-user", "weak")),
 				ErrorCode.WEAK_PASSWORD);
 
-		verifyNoInteractions(userDetailsManager, userRepository);
+		verifyNoInteractions(userDetailsService, userRepository);
 	}
 
 	@Test
 	void register_propagatesUsernameNotAvailable_andIssuesNoCode() {
 		when(passwordEncoder.encode(any())).thenReturn("encoded-password");
 		doThrow(CustomException.builder().errorCode(ErrorCode.USER_NAME_NOT_AVAILABLE).build())
-				.when(userDetailsManager).createUser(any(), any());
+				.when(userDetailsService).createUser(any(), any());
 
 		assertErrorCode(() -> userService.register(new CreateUserRequest("test-user", "test-password")),
 				ErrorCode.USER_NAME_NOT_AVAILABLE);

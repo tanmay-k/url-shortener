@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.provisioning.UserDetailsManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -30,8 +29,6 @@ public class UrlMappingService implements IUrlMappingService {
 	private final IUrlMappingRepository urlMappingRepository;
 
 	private final ShortCodeGenerator shortCodeGenerator;
-
-	private final UserDetailsManager userDetailsManager;
 
 	private final IUserEntityToUserResponseRecordMapper userEntityToUserResponseRecordMapper;
 

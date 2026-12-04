@@ -25,7 +25,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.provisioning.UserDetailsManager;
 
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.entity.UrlMappingEntity;
@@ -47,9 +46,6 @@ class UrlMappingServiceTest {
 	private ShortCodeGenerator shortCodeGenerator;
 
 	@Mock
-	private UserDetailsManager userDetailsManager;
-
-	@Mock
 	private IUserEntityToUserResponseRecordMapper userEntityToUserResponseRecordMapper;
 
 	@Mock
@@ -61,7 +57,7 @@ class UrlMappingServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		urlMappingService = new UrlMappingService(urlMappingRepository, shortCodeGenerator, userDetailsManager,
+		urlMappingService = new UrlMappingService(urlMappingRepository, shortCodeGenerator,
 				userEntityToUserResponseRecordMapper, userRepository);
 	}
 
@@ -199,6 +195,6 @@ class UrlMappingServiceTest {
 	void disableMapping_currentlyNoOp() {
 		urlMappingService.disableMapping("https://example.org/foo");
 
-		verifyNoInteractions(urlMappingRepository, userRepository, userDetailsManager);
+		verifyNoInteractions(urlMappingRepository, userRepository);
 	}
 }

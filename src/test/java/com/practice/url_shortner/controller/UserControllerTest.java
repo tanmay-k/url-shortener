@@ -15,7 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.UserDetailsManager;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -46,7 +46,7 @@ class UserControllerTest {
 	private IUserService userService;
 
 	@MockitoBean
-	private UserDetailsManager userDetailsManager;
+	private UserDetailsService userDetailsService;
 
 	@MockitoBean
 	private PasswordEncoder passwordEncoder;

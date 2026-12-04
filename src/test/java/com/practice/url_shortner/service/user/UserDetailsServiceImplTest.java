@@ -3,7 +3,6 @@ package com.practice.url_shortner.service.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -27,7 +26,7 @@ import com.practice.url_shortner.repository.IUserRepository;
 import com.practice.url_shortner.testsupport.TestDataFactory;
 
 @ExtendWith(MockitoExtension.class)
-class UserDetailsManagerImplTest {
+class UserDetailsServiceImplTest {
 
 	@Mock
 	private IUserRepository userRepository;
@@ -38,11 +37,11 @@ class UserDetailsManagerImplTest {
 	@Mock
 	private IUserDetailsToUserEntityMapper userDetailsToUserMapper;
 
-	private UserDetailsManagerImpl userDetailsManager;
+	private UserDetailsServiceImpl userDetailsService;
 
 	@BeforeEach
 	void setUp() {
-		userDetailsManager = new UserDetailsManagerImpl(userRepository, userToUserDetailsMapper,
+		userDetailsService = new UserDetailsServiceImpl(userRepository, userToUserDetailsMapper,
 				userDetailsToUserMapper);
 	}
 
@@ -53,14 +52,14 @@ class UserDetailsManagerImplTest {
 		when(userRepository.findByUsername("test-user")).thenReturn(Optional.of(userEntity));
 		when(userToUserDetailsMapper.convert(userEntity)).thenReturn(userDetails);
 
-		UserDetails result = userDetailsManager.loadUserByUsername("test-user");
+		UserDetails result = userDetailsService.loadUserByUsername("test-user");
 
 		assertThat(result).isEqualTo(userDetails);
 	}
 
 	@Test
 	void loadUserByUsername_throwsUsernameNotFoundException_whenBlank() {
-		assertThatThrownBy(() -> userDetailsManager.loadUserByUsername(""))
+		assertThatThrownBy(() -> userDetailsService.loadUserByUsername(""))
 				.isInstanceOf(UsernameNotFoundException.class);
 	}
 
@@ -68,7 +67,7 @@ class UserDetailsManagerImplTest {
 	void loadUserByUsername_throwsUsernameNotFoundException_whenNotFound() {
 		when(userRepository.findByUsername("missing")).thenReturn(Optional.empty());
 
-		assertThatThrownBy(() -> userDetailsManager.loadUserByUsername("missing"))
+		assertThatThrownBy(() -> userDetailsService.loadUserByUsername("missing"))
 				.isInstanceOf(UsernameNotFoundException.class);
 	}
 
@@ -82,7 +81,7 @@ class UserDetailsManagerImplTest {
 		when(userDetailsToUserMapper.convert(user)).thenReturn(mappedEntity);
 		when(userRepository.saveAndFlush(any(UserEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-		userDetailsManager.createUser(user);
+		userDetailsService.createUser(user, null);
 
 		org.mockito.ArgumentCaptor<UserEntity> captor = org.mockito.ArgumentCaptor.forClass(UserEntity.class);
 		verify(userRepository).saveAndFlush(captor.capture());
@@ -99,7 +98,7 @@ class UserDetailsManagerImplTest {
 	void createUser_throwsIllegalArgumentException_whenUsernameOrPasswordBlank() {
 		User user = new User("test-user", "", true, true, true, true, java.util.Collections.emptyList());
 
-		assertThatThrownBy(() -> userDetailsManager.createUser(user)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> userDetailsService.createUser(user, null)).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
@@ -107,7 +106,7 @@ class UserDetailsManagerImplTest {
 		User user = new User("test-user", "encoded-password", java.util.Collections.emptyList());
 		when(userRepository.userExists("test-user")).thenReturn(true);
 
-		assertThatThrownBy(() -> userDetailsManager.createUser(user)).isInstanceOf(CustomException.class)
+		assertThatThrownBy(() -> userDetailsService.createUser(user, null)).isInstanceOf(CustomException.class)
 				.extracting(ex -> ((CustomException) ex).getErrorCode())
 				.isEqualTo(ErrorCode.USER_NAME_NOT_AVAILABLE);
 	}
@@ -120,51 +119,8 @@ class UserDetailsManagerImplTest {
 		when(userRepository.saveAndFlush(any(UserEntity.class)))
 				.thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate"));
 
-		assertThatThrownBy(() -> userDetailsManager.createUser(user)).isInstanceOf(CustomException.class)
+		assertThatThrownBy(() -> userDetailsService.createUser(user, null)).isInstanceOf(CustomException.class)
 				.extracting(ex -> ((CustomException) ex).getErrorCode())
 				.isEqualTo(ErrorCode.USER_NAME_NOT_AVAILABLE);
-	}
-
-	@Test
-	void userExists_returnsFalse_whenUsernameBlank() {
-		boolean result = userDetailsManager.userExists("");
-
-		assertThat(result).isFalse();
-		verify(userRepository, never()).userExists(any());
-	}
-
-	@Test
-	void userExists_delegatesToRepository_whenUsernamePresent() {
-		when(userRepository.userExists("test-user")).thenReturn(true);
-
-		boolean result = userDetailsManager.userExists("test-user");
-
-		assertThat(result).isTrue();
-	}
-
-	@Test
-	void updatePassword_returnsNull_currentlyNoOp() {
-		User user = new User("test-user", "encoded-password", java.util.Collections.emptyList());
-
-		UserDetails result = userDetailsManager.updatePassword(user, "new-password");
-
-		assertThat(result).isNull();
-	}
-
-	@Test
-	void updateUser_currentlyNoOp() {
-		User user = new User("test-user", "encoded-password", java.util.Collections.emptyList());
-
-		userDetailsManager.updateUser(user);
-	}
-
-	@Test
-	void deleteUser_currentlyNoOp() {
-		userDetailsManager.deleteUser("test-user");
-	}
-
-	@Test
-	void changePassword_currentlyNoOp() {
-		userDetailsManager.changePassword("old-password", "new-password");
 	}
 }
