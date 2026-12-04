@@ -44,10 +44,10 @@ class UserDetailsManagerImplConcurrencyTest {
 
 	@Test
 	void createUser_sequentialDuplicate_isRejectedByPreCheck() {
-		userDetailsManager.createUser(newUser());
+		userDetailsManager.createUser(newUser(), null);
 
 		CustomException ex = org.junit.jupiter.api.Assertions.assertThrows(CustomException.class,
-				() -> userDetailsManager.createUser(newUser()));
+				() -> userDetailsManager.createUser(newUser(), null));
 
 		assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.USER_NAME_NOT_AVAILABLE);
 	}
@@ -63,7 +63,7 @@ class UserDetailsManagerImplConcurrencyTest {
 				Callable<Throwable> task = () -> {
 					barrier.await();
 					try {
-						userDetailsManager.createUser(newUser());
+						userDetailsManager.createUser(newUser(), null);
 						return null;
 					} catch (Throwable t) {
 						return t;
