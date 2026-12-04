@@ -3,7 +3,6 @@ package com.practice.url_shortner.service.user;
 import java.time.LocalDateTime;
 import java.util.Collections;
 
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.User;
@@ -175,18 +174,6 @@ public class UserServiceImpl implements IUserService {
 		user.setRecoveryCodeHash(RecoveryCodeUtils.hash(recoveryCode));
 		user.setUpdatedAt(LocalDateTime.now());
 		return recoveryCode;
-	}
-
-	@Override
-	public void getUser(String userName) {
-		if (StringUtils.isBlank(userName)) {
-			log.info("Invalid user name provided.");
-			throw new IllegalArgumentException("Invalid user name provided.");
-		}
-		log.debug("Fetching details for user name {}.", userName);
-		UserEntity userEntity = userRepository.findByUsername(userName)
-				.orElseThrow(() -> CustomException.builder().errorCode(ErrorCode.USER_NOT_FOUND).build());
-
 	}
 
 	@Override

@@ -6,8 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.Optional;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -17,8 +15,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
-import com.practice.url_shortner.constants.ErrorCode;
-import com.practice.url_shortner.exception.CustomException;
 import com.practice.url_shortner.model.AuthenticationRequestRecord;
 import com.practice.url_shortner.model.AuthenticationResponseRecord;
 import com.practice.url_shortner.repository.IUserRepository;
@@ -137,19 +133,6 @@ class UserServiceImplTest {
 		assertThat(response.token()).isEqualTo("new-access");
 		assertThat(response.refreshToken()).isEqualTo("new-refresh");
 		assertThat(response.expiresIn()).isEqualTo(900);
-	}
-
-	@Test
-	void getUser_throwsIllegalArgumentException_whenUsernameBlank() {
-		assertThatThrownBy(() -> userService.getUser("")).isInstanceOf(IllegalArgumentException.class);
-	}
-
-	@Test
-	void getUser_throwsUserNotFound_whenAbsent() {
-		when(userRepository.findByUsername("test-user")).thenReturn(Optional.empty());
-
-		assertThatThrownBy(() -> userService.getUser("test-user")).isInstanceOf(CustomException.class)
-				.extracting(ex -> ((CustomException) ex).getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND);
 	}
 
 	@Test

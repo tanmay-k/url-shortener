@@ -51,7 +51,5 @@ public interface IUserService {
 	 */
 	RecoveryCodeResponseRecord resetPassword(PasswordResetRequestRecord request);
 
-	void getUser(String userName);
-
 	void getUserById(int userId);
 }
