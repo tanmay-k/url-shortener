@@ -11,9 +11,9 @@ risks surface.
 | 3 | "Paid" tier is trivially spoofable since there's no real payment gate | Phase 3 | High | Low (learning project; would be High for a real product) | Explicitly documented as out-of-scope trust boundary in ADR 0002; flag clearly if project scope ever expands to real users |
 | 4 | Temporary links never expire due to missing/failed cleanup job | Phase 3 | Medium | Medium | Implement TTL check at both write-time (scheduled cleanup) and read-time (lazy expiry on access) as a fallback |
 | 5 | Batch creation floods the database and degrades redirect latency for existing links | Phase 5 | Medium | High | Rate-limit/throttle batch jobs; consider async job processing instead of synchronous batch requests |
-| 6 | Short-code collisions surface as 500 errors today and become likelier as link volume grows | Phase 1 | Low–Medium | Medium | Collision-checked generation with retry (URLS-8); revisit code length/entropy if volume grows significantly |
+| 6 | Short-code collisions become likelier as link volume grows, and creation fails once retries are exhausted | Phase 1 | Low | Medium | Retry on collision, up to 5 attempts, implemented (URLS-8); revisit code length/entropy if volume grows significantly |
 | 7 | Batch creation endpoint abused for spam/malicious link generation | Phase 5 | Medium | Medium | Tie batch creation limits to the tier model (Phase 3); add basic abuse detection before any public exposure |
-| 8 | Incomplete auth surface (password change / refresh token handling; now largely implemented, hardening remains) creates account-security gaps in the interim | Phase 1 | Medium | Medium | Prioritize refresh token handling early within Phase 1, since it has the largest security implication of the group |
+| 8 | Open auth hardening items (account-status checks, login lockout, rate-limit proxy handling) leave account-security gaps in the interim | Phase 1 | Medium | Medium | Core account features and refresh tokens are implemented; close the follow-ups (URLS-52, URLS-54, URLS-60) before building later phases |
 | 9 | Custom short codes let users probe for existing codes or squat reserved/route-like codes | Phase 4 | Medium | Medium | Per-user cap on custom codes (URLS-49), existing redirect rate limiting, and a reserved-code denylist |
 
 ## How to Use This Document

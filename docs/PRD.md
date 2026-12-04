@@ -36,13 +36,17 @@ delivery, trade-off documentation).
 | Batch creation throughput (stretch) | Support batches in the thousands per job without timing out |
 
 ## 6. Current Scope (v1 — as of this doc)
-- Core short-link creation and redirect service (Spring Boot).
-- Basic persistence layer for link storage.
+- Short-link creation for authenticated users, with collision-safe random codes, and a
+  public redirect endpoint (Spring Boot).
+- User registration and JWT authentication with refresh tokens and logout.
+- Password change, recovery-code password reset and account deactivation.
+- MySQL persistence with Flyway-managed schema migrations.
+- Rate limiting and URL validation (`http`/`https` only, private IPs rejected).
 
 ## 7. Planned Scope (v2+)
 See [`ROADMAP.md`](./ROADMAP.md) for phased breakdown. At a high level:
-1. Account/auth API completion (password change, user deactivation, refresh token
-   handling) — largely implemented.
+1. Account/auth API completion. The core features listed under Current Scope are
+   implemented; hardening follow-ups remain.
 2. Click analytics / audit log per link.
 3. Temporary vs. permanent links, mapped to a free/paid usage model (no payment
    gateway).

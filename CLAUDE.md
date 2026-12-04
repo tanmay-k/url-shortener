@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-A Spring Boot (4.1.0, Java 21) URL shortener. REST API for creating short codes and a public redirect endpoint, backed by MySQL/JPA, with stateless JWT authentication. Base package: `com.practice.url_shortner`. This is a work-in-progress personal project — expect TODOs, dead/commented-out code, and incomplete features.
+A Spring Boot (4.2.0, Java 21) URL shortener. REST API for creating short codes and a public redirect endpoint, backed by MySQL/JPA, with stateless JWT authentication. Base package: `com.practice.url_shortner`. This is a work-in-progress personal project — expect TODOs, dead/commented-out code, and incomplete features.
 
 ## Build, run, test
 

@@ -51,8 +51,8 @@ link-lifecycle features on top of it.
 - Remaining hardening follow-ups (account-status checks, login lockout, rate-limit
   proxy handling) are tracked in Jira (URLS-52, URLS-54, URLS-60).
 - Related reliability fixes that every later phase depends on: collision-safe
-  short-code generation with retry (URLS-8) and a configurable short-URL base
-  (URLS-59).
+  short-code generation with retry (URLS-8, *implemented*) and a configurable
+  short-URL base (URLS-59, open).
 
 **Dependencies:** None functionally. Sequenced first because an incomplete auth
 surface is a security gap (see risk #8 in [RISKS.md](./RISKS.md)) and every later

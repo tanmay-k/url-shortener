@@ -1,6 +1,6 @@
 # URL Shortener
 
-A self-hosted URL shortening service built with **Spring Boot 4.1 and Java 21**, backed by MySQL and secured with stateless JWT authentication.
+A self-hosted URL shortening service built with **Spring Boot 4.2 and Java 21**, backed by MySQL and secured with stateless JWT authentication.
 
 > **Status: work in progress.** This is a personal learning project. Expect TODOs and incomplete features. See the [roadmap](#roadmap) for what is built and what is planned.
 
@@ -20,6 +20,7 @@ Long URLs are hard to share, track and manage. This project turns them into shor
 ## Features (implemented today)
 
 - Create short links for `http`/`https` URLs. Private (site-local) IPs are rejected as basic SSRF protection.
+- Random 8-character short codes. A unique index catches collisions, and creation retries with a new code.
 - Public redirect: `GET /{shortCode}` returns a redirect without needing a token.
 - User registration, login, logout and password change.
 - Short-lived JWT access tokens (15 minutes by default) with rotating refresh tokens.
@@ -101,7 +102,6 @@ Work is tracked in Jira (project `URLS`). Besides the three feature phases above
 - A `access_events` queue table with PENDING/PROCESSED/FAILED status, non-blocking capture in the redirect controller, a scheduled batch processor and a separate `click_analytics` summary table for fast reads [URLS-42].
 
 **Scale and operations**
-- Base62 short-code generation with collision handling and a retry on conflict. Today the code is random and unchecked, so a collision would surface as a 500 [URLS-8].
 - Load-test profile and suite. Target: ~100 ms p95 at 1K concurrent users, with read-heavy, write-heavy and mixed scenarios [URLS-41].
 - Configurable short-URL base. It is currently hard-coded to `http://localhost:8080`, so this is needed before any deployment [URLS-59].
 - Better logging strategy and `logback` config [URLS-43].
@@ -119,8 +119,9 @@ Security was reviewed ticket by ticket. Closed items are good material for a dem
 - Missing or malformed `Authorization` header silently passed through [URLS-29], and JWT verification errors bypassing the app's error format [URLS-5].
 - Hard-coded JWT secret and DB credentials moved to environment variables [URLS-33, URLS-34].
 - Race condition in registration that allowed duplicate usernames [URLS-27].
+- Short-code collisions surfacing as a 500. Creation now retries with a new code [URLS-8].
 - IP-based rate limiting on login and registration [URLS-35]. The redirect and URL-creation endpoints are limited too.
-- No logout or token revocation [URLS-9], no refresh tokens [URLS-15], and no password change, reset or account deactivation [URLS-14]. All three are in review or merged.
+- No logout or token revocation [URLS-9], no refresh tokens [URLS-15], and no password change, reset or account deactivation [URLS-14].
 
 **Open (tracked, not yet fixed)**
 - `X-Forwarded-For` is trusted blindly, so rate limits can be bypassed. Bucket maps are unbounded [URLS-52].
@@ -240,9 +241,9 @@ curl -X POST http://localhost:8080/api/1/login \
   -H "Content-Type: application/json" \
   -d '{"userName":"alice","password":"a-strong-password"}'
 
-# Create a short link with the returned access token
+# Create a short link with the "token" value from the login response
 curl -X POST http://localhost:8080/api/1/short-url \
-  -H "Authorization: Bearer <accessToken>" \
+  -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"longUrl":"https://example.com/a/very/long/path"}'
 
@@ -250,7 +251,7 @@ curl -X POST http://localhost:8080/api/1/short-url \
 curl -i http://localhost:8080/<shortCode>
 ```
 
-The request field names above are illustrative. Check Swagger UI for the exact schemas.
+See Swagger UI for the full request and response schemas.
 
 ### Tests
 
