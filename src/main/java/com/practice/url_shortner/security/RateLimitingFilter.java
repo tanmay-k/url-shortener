@@ -12,7 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.practice.url_shortner.configuration.RateLimitProperties;
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.model.ErrorResponse;

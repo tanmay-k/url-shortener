@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.auth0.jwt.JWT;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.entity.RefreshTokenEntity;
 import com.practice.url_shortner.model.AuthenticationResponseRecord;

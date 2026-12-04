@@ -24,8 +24,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.auth0.jwt.interfaces.DecodedJWT;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.service.token.ITokenRevocationService;
 import com.practice.url_shortner.utility.JwtUtils;
@@ -52,7 +53,7 @@ class JwtAuthenticationFilterTest {
 	@Mock
 	private FilterChain filterChain;
 
-	private final ObjectMapper objectMapper = new ObjectMapper();
+	private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
 	private JwtAuthenticationFilter filter;
 
@@ -245,7 +246,7 @@ class JwtAuthenticationFilterTest {
 		assertThat(realResponse.getStatus()).isEqualTo(HttpServletResponse.SC_UNAUTHORIZED);
 		assertThat(realResponse.getContentType()).startsWith("application/json");
 		JsonNode body = objectMapper.readTree(realResponse.getContentAsString());
-		assertThat(body.get("errorCode").asText()).isEqualTo(errorCode.getErrorCode());
-		assertThat(body.get("message").asText()).isEqualTo(errorCode.getMessage());
+		assertThat(body.get("errorCode").asString()).isEqualTo(errorCode.getErrorCode());
+		assertThat(body.get("message").asString()).isEqualTo(errorCode.getMessage());
 	}
 }

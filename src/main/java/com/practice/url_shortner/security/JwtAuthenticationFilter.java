@@ -13,7 +13,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import com.auth0.jwt.interfaces.DecodedJWT;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.model.ErrorResponse;
 import com.practice.url_shortner.service.token.ITokenRevocationService;
