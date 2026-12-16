@@ -122,9 +122,10 @@ Security was reviewed ticket by ticket. Closed items are good material for a dem
 - Short-code collisions surfacing as a 500. Creation now retries with a new code [URLS-8].
 - IP-based rate limiting on login and registration [URLS-35]. The redirect and URL-creation endpoints are limited too.
 - No logout or token revocation [URLS-9], no refresh tokens [URLS-15], and no password change, reset or account deactivation [URLS-14].
+- Rate limits bypassed by faking `X-Forwarded-For`, and rate-limit buckets that were never evicted. Clients are now identified by their connection address, and buckets expire and are size-bounded [URLS-52]. A bad `Authorization` header on login or sign-up is now ignored instead of rejected.
 
 **Open (tracked, not yet fixed)**
-- `X-Forwarded-For` is trusted blindly, so rate limits can be bypassed. Bucket maps are unbounded [URLS-52].
+- Forwarded headers are not trusted at all, which is right for local use. Behind a reverse proxy every user would share one rate limit until the proxy is configured as trusted [URLS-71].
 - No per-username lockout, non-uniform login timing and errors, and no HTTPS/HSTS enforcement [URLS-54].
 - Username enumeration on registration, because the response differs for a taken name [URLS-13, URLS-55].
 - Short-code enumeration on the public redirect endpoint [URLS-19].

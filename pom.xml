@@ -119,6 +119,11 @@
 			<version>4.6.2</version>
 			<scope>compile</scope>
 		</dependency>
+		<!-- Bounded, expiring cache for the rate limiter's buckets. Version managed by Spring Boot. -->
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
 		<!-- Source: https://mvnrepository.com/artifact/com.bucket4j/bucket4j_jdk17-core -->
 		<dependency>
 			<groupId>com.bucket4j</groupId>
