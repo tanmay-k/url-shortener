@@ -1,2 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# mvnw.cmd is stored as CRLF, the way the Maven wrapper ships it and Dependabot commits it.
+# -text stops git converting it, so wrapper bumps do not show whole-file line-ending diffs.
+/mvnw.cmd -text
