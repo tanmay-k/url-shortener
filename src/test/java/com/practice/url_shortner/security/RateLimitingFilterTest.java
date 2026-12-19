@@ -101,6 +101,39 @@ class RateLimitingFilterTest {
 	}
 
 	@Test
+	void doFilterInternal_roundsRetryAfterUp_soTheCallerIsNotToldToRetryBeforeATokenExists() throws Exception {
+		// One request a minute: after the first, the next token is just under 60 s away. Rounding down would send 59.
+		RateLimitingFilter filter = newFilter(new RateLimitProperties(1, 5, 20, 60));
+		when(request.getMethod()).thenReturn("POST");
+		when(request.getServletPath()).thenReturn("/api/1/login");
+		when(request.getRemoteAddr()).thenReturn("127.0.0.1");
+		stubResponseWriter();
+
+		filter.doFilterInternal(request, response, filterChain);
+		filter.doFilterInternal(request, response, filterChain);
+
+		verify(response).setStatus(429);
+		verify(response).setHeader("Retry-After", "60");
+	}
+
+	@Test
+	void retryAfterSeconds_roundsUpToWholeSeconds() {
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofMillis(600).toNanos())).isEqualTo(1);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofSeconds(1).plusNanos(1).toNanos())).isEqualTo(2);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofMillis(11_900).toNanos())).isEqualTo(12);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofSeconds(12).toNanos())).isEqualTo(12);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofSeconds(60).toNanos())).isEqualTo(60);
+	}
+
+	@Test
+	void retryAfterSeconds_isNeverLessThanOneSecond() {
+		assertThat(RateLimitingFilter.retryAfterSeconds(0)).isEqualTo(1);
+		assertThat(RateLimitingFilter.retryAfterSeconds(1)).isEqualTo(1);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofSeconds(1).toNanos())).isEqualTo(1);
+		assertThat(RateLimitingFilter.retryAfterSeconds(-5)).isEqualTo(1);
+	}
+
+	@Test
 	void doFilterInternal_usesUserScopedBucket_forAuthenticatedRequestsToUserScopedEndpoint() throws Exception {
 		RateLimitingFilter filter = newFilter(new RateLimitProperties(5, 5, 1, 60));
 		when(request.getMethod()).thenReturn("POST");

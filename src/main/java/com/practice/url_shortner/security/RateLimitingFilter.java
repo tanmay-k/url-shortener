@@ -2,7 +2,6 @@ package com.practice.url_shortner.security;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -117,10 +116,20 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 			response.setHeader("X-Rate-Limit-Remaining", String.valueOf(probe.getRemainingTokens()));
 			filterChain.doFilter(request, response);
 		} else {
-			long retryAfterSeconds = TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill());
 			log.debug("Rate limit exceeded for key={} path={}", key, path);
-			sendRateLimitResponse(response, retryAfterSeconds);
+			sendRateLimitResponse(response, retryAfterSeconds(probe.getNanosToWaitForRefill()));
 		}
+	}
+
+	/**
+	 * The {@code Retry-After} value for a wait: whole seconds, rounded up and at least 1. {@code Retry-After} cannot
+	 * carry a fraction, and rounding down would tell the caller to retry before a token exists (a 0.6 s wait would
+	 * become 0, a 12 s wait 11), so it would be rejected again.
+	 */
+	static long retryAfterSeconds(long nanosToWait) {
+		Duration wait = Duration.ofNanos(Math.max(0, nanosToWait));
+		long seconds = wait.getSeconds() + (wait.getNano() > 0 ? 1 : 0);
+		return Math.max(1, seconds);
 	}
 
 	private Limit getLimitForRequest(String method, String path) {
