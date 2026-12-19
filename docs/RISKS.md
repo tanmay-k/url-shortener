@@ -13,7 +13,7 @@ risks surface.
 | 5 | Batch creation floods the database and degrades redirect latency for existing links | Phase 5 | Medium | High | Rate-limit/throttle batch jobs; consider async job processing instead of synchronous batch requests |
 | 6 | Short-code collisions become likelier as link volume grows, and creation fails once retries are exhausted | Phase 1 | Low | Medium | Retry on collision, up to 5 attempts, implemented (URLS-8); revisit code length/entropy if volume grows significantly |
 | 7 | Batch creation endpoint abused for spam/malicious link generation | Phase 5 | Medium | Medium | Tie batch creation limits to the tier model (Phase 3); add basic abuse detection before any public exposure |
-| 8 | Open auth hardening items (account-status checks, login lockout, rate-limit proxy handling) leave account-security gaps in the interim | Phase 1 | Medium | Medium | Core account features and refresh tokens are implemented; close the follow-ups (URLS-52, URLS-54, URLS-60) before building later phases |
+| 8 | Open auth hardening items (account-status checks, login lockout, trusting a reverse proxy's forwarded headers) leave account-security gaps in the interim | Phase 1 | Medium | Medium | Core account features and refresh tokens are implemented; close the follow-ups (URLS-54, URLS-60; URLS-71 once a proxy is planned) before building later phases. URLS-52 (rate limiter bypass and unbounded buckets) is done |
 | 9 | Custom short codes let users probe for existing codes or squat reserved/route-like codes | Phase 4 | Medium | Medium | Per-user cap on custom codes (URLS-49), existing redirect rate limiting, and a reserved-code denylist |
 
 ## How to Use This Document

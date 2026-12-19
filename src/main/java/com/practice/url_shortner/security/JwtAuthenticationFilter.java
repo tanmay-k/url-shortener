@@ -48,13 +48,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			return true;
 		}
 
-		// The access token a client is refreshing has usually expired; it must not
-		// get the request rejected before the refresh token is even looked at.
-		// The same goes for a password reset: the user cannot log in, and whatever
-		// token their client still holds is useless.
+		// Public POST routes need no token, so an Authorization header on them is ignored: it neither authenticates
+		// the request nor gets it rejected. For a token refresh the access token has usually expired; for a password
+		// reset or a login the user has no usable token; and a sign-up has none to offer.
 		// Matched on the request URI because MockMvc leaves the servlet path empty.
 		return "POST".equals(request.getMethod())
-				&& request.getRequestURI().matches("(/.*)?/api/[^/]+/(token/refresh|password-reset)");
+				&& request.getRequestURI().matches("(/.*)?/api/[^/]+/(token/refresh|password-reset|login|user)");
 	}
 
 	/**
@@ -62,16 +61,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 	 * enforce that a request must be authenticated.
 	 * <ul>
 	 * <li><b>No Authorization header (missing or blank):</b> the request is passed
-	 * through untouched, with no authentication set and no rejection. This is
-	 * deliberate: public endpoints that carry no token (login, user
-	 * sign-up) run through this filter too and must keep working. Rejecting
-	 * unauthenticated requests to protected routes is the job of
+	 * through untouched, with no authentication set and no rejection.
+	 * Rejecting unauthenticated requests to protected routes is the job of
 	 * {@code SecurityConfig}'s {@code anyRequest().authenticated()} rule, so every
 	 * new route must be reviewed against that configuration.</li>
 	 * <li><b>Header present but not {@code Bearer <token>}, or token invalid or
 	 * expired:</b> the request is rejected here with 401 and a JSON
-	 * {@link ErrorResponse}. This applies to public endpoints as well, so a stray
-	 * malformed {@code Authorization} header on login will get 401.</li>
+	 * {@link ErrorResponse}. This applies to every route this filter runs on; the
+	 * public routes listed in {@link #shouldNotFilter} skip the filter and ignore
+	 * the header instead.</li>
 	 * <li><b>Token revoked (logged out):</b> rejected with 401
 	 * {@code AUTHENTICATION_REQUIRED}.</li>
 	 * <li><b>Valid token:</b> the user is placed on the {@code SecurityContext} and

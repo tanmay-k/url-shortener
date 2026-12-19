@@ -80,7 +80,7 @@ public class SecurityConfig {
 				.exceptionHandling(eh -> eh.authenticationEntryPoint(authenticationEntryPoint))
 				.authorizeHttpRequests(auth -> auth.requestMatchers("/api/*/login").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/*/token/refresh").permitAll()
-						.requestMatchers(HttpMethod.GET, "/{shortCode:[a-zA-Z0-9]{6,10}}").permitAll()
+						.requestMatchers(HttpMethod.GET, ShortCodeRoute.SPRING_PATTERN).permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/*/password-reset").permitAll()
 						.requestMatchers(HttpMethod.POST, "/api/*/user").permitAll()
 						.requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()

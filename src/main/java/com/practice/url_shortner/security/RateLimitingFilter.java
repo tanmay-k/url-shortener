@@ -2,10 +2,8 @@ package com.practice.url_shortner.security;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 
-import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -17,19 +15,30 @@ import com.practice.url_shortner.configuration.RateLimitProperties;
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.model.ErrorResponse;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Ticker;
+
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class RateLimitingFilter extends OncePerRequestFilter {
+
+	/**
+	 * How long an unused bucket is kept. Every limit refills completely within a minute, so a bucket idle for longer
+	 * than that is indistinguishable from a new one and dropping it costs nothing.
+	 */
+	private static final Duration BUCKET_IDLE_TTL = Duration.ofMinutes(5);
+
+	/** Upper bound on the buckets kept per store (IP and user), so unique callers cannot grow memory without limit. */
+	private static final long MAX_BUCKETS = 100_000;
 
 	private final RateLimitProperties rateLimitProperties;
 	private final ObjectMapper objectMapper;
@@ -41,8 +50,35 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 	private record Limit(String scope, int perMinute) {
 	}
 
-	private final ConcurrentHashMap<String, Bucket> ipBuckets = new ConcurrentHashMap<>();
-	private final ConcurrentHashMap<String, Bucket> userBuckets = new ConcurrentHashMap<>();
+	private final Cache<String, Bucket> ipBuckets;
+	private final Cache<String, Bucket> userBuckets;
+
+	@Autowired
+	public RateLimitingFilter(RateLimitProperties rateLimitProperties, ObjectMapper objectMapper) {
+		this(rateLimitProperties, objectMapper, Ticker.systemTicker(), MAX_BUCKETS);
+	}
+
+	/** Lets tests control the clock and the size bound. */
+	RateLimitingFilter(RateLimitProperties rateLimitProperties, ObjectMapper objectMapper, Ticker ticker,
+			long maxBuckets) {
+		this.rateLimitProperties = rateLimitProperties;
+		this.objectMapper = objectMapper;
+		this.ipBuckets = newBucketCache(ticker, maxBuckets);
+		this.userBuckets = newBucketCache(ticker, maxBuckets);
+	}
+
+	private static Cache<String, Bucket> newBucketCache(Ticker ticker, long maxBuckets) {
+		return Caffeine.newBuilder().ticker(ticker).expireAfterAccess(BUCKET_IDLE_TTL).maximumSize(maxBuckets)
+				// Run eviction on the calling thread so it happens promptly and deterministically.
+				.executor(Runnable::run).build();
+	}
+
+	/** Number of buckets currently kept, for tests. */
+	long trackedBuckets() {
+		ipBuckets.cleanUp();
+		userBuckets.cleanUp();
+		return ipBuckets.estimatedSize() + userBuckets.estimatedSize();
+	}
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -63,7 +99,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 				&& !(authentication instanceof AnonymousAuthenticationToken);
 
 		String key;
-		ConcurrentHashMap<String, Bucket> store;
+		Cache<String, Bucket> store;
 
 		if (isAuthenticated && isUserScopedEndpoint(method, path)) {
 			key = limit.scope() + ":" + authentication.getName();
@@ -73,17 +109,27 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 			store = ipBuckets;
 		}
 
-		Bucket bucket = store.computeIfAbsent(key, k -> createBucket(limit.perMinute()));
+		Bucket bucket = store.get(key, k -> createBucket(limit.perMinute()));
 		ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
 
 		if (probe.isConsumed()) {
 			response.setHeader("X-Rate-Limit-Remaining", String.valueOf(probe.getRemainingTokens()));
 			filterChain.doFilter(request, response);
 		} else {
-			long retryAfterSeconds = TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill());
 			log.debug("Rate limit exceeded for key={} path={}", key, path);
-			sendRateLimitResponse(response, retryAfterSeconds);
+			sendRateLimitResponse(response, retryAfterSeconds(probe.getNanosToWaitForRefill()));
 		}
+	}
+
+	/**
+	 * The {@code Retry-After} value for a wait: whole seconds, rounded up and at least 1. {@code Retry-After} cannot
+	 * carry a fraction, and rounding down would tell the caller to retry before a token exists (a 0.6 s wait would
+	 * become 0, a 12 s wait 11), so it would be rejected again.
+	 */
+	static long retryAfterSeconds(long nanosToWait) {
+		Duration wait = Duration.ofNanos(Math.max(0, nanosToWait));
+		long seconds = wait.getSeconds() + (wait.getNano() > 0 ? 1 : 0);
+		return Math.max(1, seconds);
 	}
 
 	private Limit getLimitForRequest(String method, String path) {
@@ -102,7 +148,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 		if ("POST".equals(method) && path.matches("/api/[^/]+/short-url")) {
 			return new Limit("url-creation", rateLimitProperties.urlCreationRequestsPerMinute());
 		}
-		if ("GET".equals(method) && path.matches("/[a-zA-Z0-9]{6,10}")) {
+		if ("GET".equals(method) && path.matches(ShortCodeRoute.PATH_REGEX)) {
 			return new Limit("redirect", rateLimitProperties.redirectRequestsPerMinute());
 		}
 		return null;
@@ -119,11 +165,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 				|| ("DELETE".equals(method) && path.matches("/api/[^/]+/user"));
 	}
 
+	/**
+	 * The address of the connection. {@code X-Forwarded-For} is deliberately ignored: any client can send it, so
+	 * honouring it would let one caller get a fresh bucket per request. There is no reverse proxy today; when there is
+	 * one, trusting its forwarded headers is tracked in URLS-71.
+	 */
 	private String resolveClientIp(HttpServletRequest request) {
-		String forwardedFor = request.getHeader("X-Forwarded-For");
-		if (StringUtils.isNotBlank(forwardedFor)) {
-			return forwardedFor.split(",")[0].trim();
-		}
 		return request.getRemoteAddr();
 	}
 
