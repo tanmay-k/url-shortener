@@ -48,8 +48,12 @@ link-lifecycle features on top of it.
 - Account deactivation (soft delete) and recovery-code password reset. *(implemented)*
 - Refresh token handling with rotation and a per-user session cap. *(implemented)*
 - Logout with JWT revocation. *(implemented)*
-- Remaining hardening follow-ups (account-status checks, login lockout, rate-limit
-  proxy handling) are tracked in Jira (URLS-52, URLS-54, URLS-60).
+- Rate limiter and security filter chain hardening: client IP taken from the
+  connection, expiring and size-bounded buckets, public routes ignoring the
+  `Authorization` header, one shared short-code route pattern. *(implemented, URLS-52)*
+- Remaining hardening follow-ups (account-status checks, login lockout) are
+  tracked in Jira (URLS-54, URLS-60). Trusting a reverse proxy's forwarded headers
+  is deferred until a proxy is planned (URLS-71).
 - Related reliability fixes that every later phase depends on: collision-safe
   short-code generation with retry (URLS-8, *implemented*) and a configurable
   short-URL base (URLS-59, open).

@@ -8,7 +8,11 @@ import static org.mockito.Mockito.when;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -94,6 +98,39 @@ class RateLimitingFilterTest {
 		verify(response).setStatus(429);
 		verify(response).setHeader(org.mockito.ArgumentMatchers.eq("Retry-After"), org.mockito.ArgumentMatchers.any());
 		assertThat(responseBody.toString()).contains("TOO_MANY_REQUESTS");
+	}
+
+	@Test
+	void doFilterInternal_roundsRetryAfterUp_soTheCallerIsNotToldToRetryBeforeATokenExists() throws Exception {
+		// One request a minute: after the first, the next token is just under 60 s away. Rounding down would send 59.
+		RateLimitingFilter filter = newFilter(new RateLimitProperties(1, 5, 20, 60));
+		when(request.getMethod()).thenReturn("POST");
+		when(request.getServletPath()).thenReturn("/api/1/login");
+		when(request.getRemoteAddr()).thenReturn("127.0.0.1");
+		stubResponseWriter();
+
+		filter.doFilterInternal(request, response, filterChain);
+		filter.doFilterInternal(request, response, filterChain);
+
+		verify(response).setStatus(429);
+		verify(response).setHeader("Retry-After", "60");
+	}
+
+	@Test
+	void retryAfterSeconds_roundsUpToWholeSeconds() {
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofMillis(600).toNanos())).isEqualTo(1);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofSeconds(1).plusNanos(1).toNanos())).isEqualTo(2);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofMillis(11_900).toNanos())).isEqualTo(12);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofSeconds(12).toNanos())).isEqualTo(12);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofSeconds(60).toNanos())).isEqualTo(60);
+	}
+
+	@Test
+	void retryAfterSeconds_isNeverLessThanOneSecond() {
+		assertThat(RateLimitingFilter.retryAfterSeconds(0)).isEqualTo(1);
+		assertThat(RateLimitingFilter.retryAfterSeconds(1)).isEqualTo(1);
+		assertThat(RateLimitingFilter.retryAfterSeconds(Duration.ofSeconds(1).toNanos())).isEqualTo(1);
+		assertThat(RateLimitingFilter.retryAfterSeconds(-5)).isEqualTo(1);
 	}
 
 	@Test
@@ -225,30 +262,31 @@ class RateLimitingFilterTest {
 	}
 
 	@Test
-	void doFilterInternal_resolvesClientIpFromXForwardedForHeader_forIpScopedBuckets() throws Exception {
+	void doFilterInternal_ignoresXForwardedForHeader_soSpoofingItDoesNotGetAFreshBucket() throws Exception {
 		RateLimitingFilter filter = newFilter(new RateLimitProperties(5, 5, 5, 1));
 		when(request.getMethod()).thenReturn("GET");
 		when(request.getServletPath()).thenReturn("/abc12345");
-		when(request.getHeader("X-Forwarded-For")).thenReturn("1.2.3.4, 5.6.7.8");
+		when(request.getRemoteAddr()).thenReturn("10.10.10.10");
 		stubResponseWriter();
 
+		// A caller sending a different forged address on every request is still one connection.
+		filter.doFilterInternal(request, response, filterChain);
 		filter.doFilterInternal(request, response, filterChain);
 		filter.doFilterInternal(request, response, filterChain);
 
 		verify(filterChain, times(1)).doFilter(request, response);
-		verify(response).setStatus(429);
+		verify(response, times(2)).setStatus(429);
+		verify(request, never()).getHeader("X-Forwarded-For");
 	}
 
 	@Test
-	void doFilterInternal_treatsDifferentForwardedIpsAsIndependentBuckets() throws Exception {
+	void doFilterInternal_givesDifferentConnectionsIndependentBuckets() throws Exception {
 		RateLimitingFilter filter = newFilter(new RateLimitProperties(5, 5, 5, 1));
 		when(request.getMethod()).thenReturn("GET");
 		when(request.getServletPath()).thenReturn("/abc12345");
+		when(request.getRemoteAddr()).thenReturn("10.10.10.10", "10.10.10.11");
 
-		when(request.getHeader("X-Forwarded-For")).thenReturn("1.2.3.4");
 		filter.doFilterInternal(request, response, filterChain);
-
-		when(request.getHeader("X-Forwarded-For")).thenReturn("9.9.9.9");
 		filter.doFilterInternal(request, response, filterChain);
 
 		verify(filterChain, times(2)).doFilter(request, response);
@@ -256,19 +294,39 @@ class RateLimitingFilterTest {
 	}
 
 	@Test
-	void doFilterInternal_usesRemoteAddr_whenXForwardedForHeaderMissing() throws Exception {
-		RateLimitingFilter filter = newFilter(new RateLimitProperties(5, 5, 5, 1));
+	void doFilterInternal_dropsABucketThatHasBeenIdleLongerThanTheRefillPeriod() throws Exception {
+		AtomicLong nanos = new AtomicLong();
+		RateLimitingFilter filter = new RateLimitingFilter(new RateLimitProperties(5, 5, 5, 1), objectMapper,
+				nanos::get, 1000);
 		when(request.getMethod()).thenReturn("GET");
 		when(request.getServletPath()).thenReturn("/abc12345");
-		when(request.getHeader("X-Forwarded-For")).thenReturn(null);
 		when(request.getRemoteAddr()).thenReturn("10.10.10.10");
-		stubResponseWriter();
 
 		filter.doFilterInternal(request, response, filterChain);
-		filter.doFilterInternal(request, response, filterChain);
+		assertThat(filter.trackedBuckets()).isEqualTo(1);
 
-		verify(filterChain, times(1)).doFilter(request, response);
-		verify(response).setStatus(429);
+		nanos.addAndGet(Duration.ofMinutes(4).toNanos());
+		assertThat(filter.trackedBuckets()).isEqualTo(1);
+
+		nanos.addAndGet(Duration.ofMinutes(2).toNanos());
+		assertThat(filter.trackedBuckets()).isZero();
+	}
+
+	@Test
+	void doFilterInternal_keepsTheNumberOfBucketsWithinTheBound_whenManyCallersAppear() throws Exception {
+		RateLimitingFilter filter = new RateLimitingFilter(new RateLimitProperties(5, 5, 5, 60), objectMapper,
+				System::nanoTime, 10);
+		when(request.getMethod()).thenReturn("GET");
+		when(request.getServletPath()).thenReturn("/abc12345");
+		String[] addresses = IntStream.range(0, 200).mapToObj(i -> "10.0.0." + i).toArray(String[]::new);
+		when(request.getRemoteAddr()).thenReturn(addresses[0], Arrays.copyOfRange(addresses, 1, addresses.length));
+
+		for (int i = 0; i < addresses.length; i++) {
+			filter.doFilterInternal(request, response, filterChain);
+		}
+
+		assertThat(filter.trackedBuckets()).isLessThanOrEqualTo(10);
+		verify(filterChain, times(200)).doFilter(request, response);
 	}
 
 	@Test

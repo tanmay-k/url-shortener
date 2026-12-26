@@ -207,13 +207,25 @@ class AuthenticationFlowIntegrationTest {
 		postProtected("Bearer " + otherSession).andExpect(status().isOk());
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "Basic abc", "Bearer not.a.jwt", "Bearer" })
+	void signUpAndLogin_ignoreAnAuthorizationHeader_evenIfMalformed(String header) throws Exception {
+		String userName = uniqueUserName();
+
+		mockMvc.perform(post("/api/1/user").header(HttpHeaders.AUTHORIZATION, header)
+				.contentType("application/json")
+				.content("{\"userName\":\"" + userName + "\",\"password\":\"password123\"}"))
+				.andExpect(status().isCreated());
+
+		mockMvc.perform(post("/api/1/login").header(HttpHeaders.AUTHORIZATION, header)
+				.contentType("application/json")
+				.content("{\"userName\":\"" + userName + "\",\"password\":\"password123\"}"))
+				.andExpect(status().isOk());
+	}
+
 	@Test
-	void publicEndpoint_returns401InvalidToken_whenMalformedAuthorizationHeaderSent() throws Exception {
-		// The filter still runs on public /api/** routes, so a malformed header is
-		// rejected even where no token is needed.
-		assertError(mockMvc.perform(post("/api/1/user").header(HttpHeaders.AUTHORIZATION, "Basic abc")
-				.contentType("application/json").content("{\"userName\":\"x\",\"password\":\"y\"}")),
-				ErrorCode.INVALID_TOKEN);
+	void protectedEndpoint_stillRejectsAMalformedAuthorizationHeader() throws Exception {
+		assertError(postProtected("Basic abc"), ErrorCode.INVALID_TOKEN);
 	}
 
 	// ---- Redirect endpoint (filter is skipped entirely) ----

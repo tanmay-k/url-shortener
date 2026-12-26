@@ -111,6 +111,33 @@ class JwtAuthenticationFilterTest {
 	}
 
 	@Test
+	void shouldNotFilter_returnsTrue_forPostToLogin() throws Exception {
+		when(request.getMethod()).thenReturn("POST");
+		when(request.getServletPath()).thenReturn("/api/1/login");
+		when(request.getRequestURI()).thenReturn("/api/1/login");
+
+		assertThat(filter.shouldNotFilter(request)).isTrue();
+	}
+
+	@Test
+	void shouldNotFilter_returnsTrue_forPostToSignUp() throws Exception {
+		when(request.getMethod()).thenReturn("POST");
+		when(request.getServletPath()).thenReturn("/api/1/user");
+		when(request.getRequestURI()).thenReturn("/api/1/user");
+
+		assertThat(filter.shouldNotFilter(request)).isTrue();
+	}
+
+	@Test
+	void shouldNotFilter_returnsFalse_forAuthenticatedRoutesUnderUser() throws Exception {
+		when(request.getMethod()).thenReturn("POST");
+		when(request.getServletPath()).thenReturn("/api/1/user/recovery-code");
+		when(request.getRequestURI()).thenReturn("/api/1/user/recovery-code");
+
+		assertThat(filter.shouldNotFilter(request)).isFalse();
+	}
+
+	@Test
 	void shouldNotFilter_returnsFalse_forPostToOtherApiPath() throws Exception {
 		when(request.getMethod()).thenReturn("POST");
 		when(request.getServletPath()).thenReturn("/api/1/logout");
