@@ -68,9 +68,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 	}
 
 	private static Cache<String, Bucket> newBucketCache(Ticker ticker, long maxBuckets) {
-		return Caffeine.newBuilder().ticker(ticker).expireAfterAccess(BUCKET_IDLE_TTL).maximumSize(maxBuckets)
-				// Run eviction on the calling thread so it happens promptly and deterministically.
-				.executor(Runnable::run).build();
+		return Caffeine.newBuilder().ticker(ticker).expireAfterAccess(BUCKET_IDLE_TTL).maximumSize(maxBuckets).build();
 	}
 
 	/** Number of buckets currently kept, for tests. */
