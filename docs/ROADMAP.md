@@ -59,7 +59,7 @@ link-lifecycle features on top of it.
   short-URL base (URLS-59, open).
 - Redirect and error-response fixes: redirect with 302 instead of 301 so browsers
   do not cache short links permanently (URLS-75, *implemented*), and return 4xx instead of
-  500 for client mistakes, including over-long URLs (URLS-76, open).
+  500 for client mistakes, including over-long URLs (URLS-76, *implemented*).
 
 **Dependencies:** None functionally. Sequenced first because an incomplete auth
 surface is a security gap (see risk #8 in [RISKS.md](./RISKS.md)) and every later

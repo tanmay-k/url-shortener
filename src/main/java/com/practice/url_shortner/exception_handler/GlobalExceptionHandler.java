@@ -1,8 +1,12 @@
 package com.practice.url_shortner.exception_handler;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.AccountStatusException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -35,6 +39,25 @@ public class GlobalExceptionHandler {
 		return buildResponse(ErrorCode.INVALID_REQUEST);
 	}
 
+	@ExceptionHandler(exception = HttpMessageNotReadableException.class)
+	ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException exception) {
+		// The exception message can quote the request body, which may hold a password, so it is not logged.
+		log.info("Request body could not be read.");
+		return buildResponse(ErrorCode.INVALID_REQUEST);
+	}
+
+	@ExceptionHandler(exception = HttpRequestMethodNotSupportedException.class)
+	ResponseEntity<ErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException exception) {
+		log.info("Request method not supported: {}", exception.getMethod());
+		return buildResponse(ErrorCode.METHOD_NOT_ALLOWED, exception.getHeaders());
+	}
+
+	@ExceptionHandler(exception = HttpMediaTypeNotSupportedException.class)
+	ResponseEntity<ErrorResponse> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException exception) {
+		log.info("Request content type not supported: {}", exception.getContentType());
+		return buildResponse(ErrorCode.UNSUPPORTED_MEDIA_TYPE, exception.getHeaders());
+	}
+
 	@ExceptionHandler(exception = BadCredentialsException.class)
 	ResponseEntity<ErrorResponse> handlerBadCredentialsException(BadCredentialsException badCredsException){
 		log.info("User authentication failed");
@@ -52,8 +75,12 @@ public class GlobalExceptionHandler {
 	}
 
 	private static ResponseEntity<ErrorResponse> buildResponse(ErrorCode errorCode) {
-		return new ResponseEntity<>(
-				ErrorResponse.builder().errorCode(errorCode.getErrorCode()).message(errorCode.getMessage()).build(),
-				errorCode.getDefaultHttpStatus());
+		return buildResponse(errorCode, HttpHeaders.EMPTY);
+	}
+
+	/** Keeps the headers Spring suggests for the error, such as {@code Allow} on a 405. */
+	private static ResponseEntity<ErrorResponse> buildResponse(ErrorCode errorCode, HttpHeaders headers) {
+		return ResponseEntity.status(errorCode.getDefaultHttpStatus()).headers(headers).body(
+				ErrorResponse.builder().errorCode(errorCode.getErrorCode()).message(errorCode.getMessage()).build());
 	}
 }
