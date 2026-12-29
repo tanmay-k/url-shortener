@@ -57,6 +57,9 @@ link-lifecycle features on top of it.
 - Related reliability fixes that every later phase depends on: collision-safe
   short-code generation with retry (URLS-8, *implemented*) and a configurable
   short-URL base (URLS-59, open).
+- Redirect and error-response fixes: redirect with 302 instead of 301 so browsers
+  do not cache short links permanently (URLS-75, open), and return 4xx instead of
+  500 for client mistakes, including over-long URLs (URLS-76, open).
 
 **Dependencies:** None functionally. Sequenced first because an incomplete auth
 surface is a security gap (see risk #8 in [RISKS.md](./RISKS.md)) and every later
