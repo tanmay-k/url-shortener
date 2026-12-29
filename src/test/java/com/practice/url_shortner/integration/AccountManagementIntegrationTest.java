@@ -468,13 +468,13 @@ class AccountManagementIntegrationTest {
 		String otherName = newUserName();
 		register(otherName);
 		String otherCode = createShortCode(login(otherName, PASSWORD).token());
-		mockMvc.perform(get("/" + ownerCode)).andExpect(status().isMovedPermanently())
+		mockMvc.perform(get("/" + ownerCode)).andExpect(status().isFound())
 				.andExpect(header().string("Location", LONG_URL));
 
 		deactivate(owner.token(), PASSWORD).andExpect(status().isNoContent());
 
 		assertError(mockMvc.perform(get("/" + ownerCode)), ErrorCode.NOT_FOUND);
-		mockMvc.perform(get("/" + otherCode)).andExpect(status().isMovedPermanently());
+		mockMvc.perform(get("/" + otherCode)).andExpect(status().isFound());
 	}
 
 	@Test
@@ -490,7 +490,7 @@ class AccountManagementIntegrationTest {
 		user.setEnabled(true);
 		userRepository.save(user);
 
-		mockMvc.perform(get("/" + ownerCode)).andExpect(status().isMovedPermanently());
+		mockMvc.perform(get("/" + ownerCode)).andExpect(status().isFound());
 	}
 
 	// ---- defence in depth ----
