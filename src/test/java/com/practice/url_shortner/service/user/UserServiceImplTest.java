@@ -51,12 +51,15 @@ class UserServiceImplTest {
 	@Mock
 	private PasswordPolicy passwordPolicy;
 
+	@Mock
+	private LoginAttemptTracker loginAttemptTracker;
+
 	private UserServiceImpl userService;
 
 	@org.junit.jupiter.api.BeforeEach
 	void setUp() {
 		userService = new UserServiceImpl(authenticationManager, jwtUtils, tokenRevocationService, refreshTokenService,
-				userRepository, userDetailsService, passwordEncoder, passwordPolicy);
+				userRepository, userDetailsService, passwordEncoder, passwordPolicy, loginAttemptTracker);
 	}
 
 	@Test
@@ -138,5 +141,31 @@ class UserServiceImplTest {
 	@Test
 	void getUserById_currentlyNoOp() {
 		userService.getUserById(1);
+	}
+
+	@Test
+	void login_countsBadCredentialsAgainstTheStoredSpellingOfTheUsername() {
+		com.practice.url_shortner.entity.UserEntity stored = new com.practice.url_shortner.entity.UserEntity();
+		stored.setUsername("Jane");
+		when(userRepository.findByUsername("JANE")).thenReturn(java.util.Optional.of(stored));
+		org.mockito.Mockito.doThrow(new BadCredentialsException("bad creds")).when(authenticationManager)
+				.authenticate(any());
+
+		assertThatThrownBy(() -> userService.login(new AuthenticationRequestRecord("JANE", "wrong")))
+				.isInstanceOf(BadCredentialsException.class);
+
+		verify(loginAttemptTracker).failed("Jane");
+	}
+
+	@Test
+	void login_doesNotCountAnAttemptThatFailedForAnotherReason() {
+		org.mockito.Mockito.doThrow(new org.springframework.security.authentication.InternalAuthenticationServiceException("db down"))
+				.when(authenticationManager).authenticate(any());
+
+		assertThatThrownBy(() -> userService.login(new AuthenticationRequestRecord("test-user", "test-password")))
+				.isInstanceOf(org.springframework.security.authentication.InternalAuthenticationServiceException.class);
+
+		verify(loginAttemptTracker).abandoned("test-user");
+		verify(loginAttemptTracker, org.mockito.Mockito.never()).failed(any());
 	}
 }

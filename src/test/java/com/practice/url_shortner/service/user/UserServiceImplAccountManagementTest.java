@@ -65,6 +65,9 @@ class UserServiceImplAccountManagementTest {
 	@Mock
 	private PasswordPolicy passwordPolicy;
 
+	@Mock
+	private LoginAttemptTracker loginAttemptTracker;
+
 	private UserServiceImpl userService;
 
 	private UserEntity user;
@@ -72,7 +75,7 @@ class UserServiceImplAccountManagementTest {
 	@BeforeEach
 	void setUp() {
 		userService = new UserServiceImpl(authenticationManager, jwtUtils, tokenRevocationService,
-				refreshTokenService, userRepository, userDetailsService, passwordEncoder, passwordPolicy);
+				refreshTokenService, userRepository, userDetailsService, passwordEncoder, passwordPolicy, loginAttemptTracker);
 		user = TestDataFactory.aUserEntity(u -> {
 			u.setId(USER_ID);
 			u.setPassword("stored-hash");

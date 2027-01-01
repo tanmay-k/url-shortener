@@ -4,7 +4,9 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -51,15 +53,47 @@ public class UserServiceImpl implements IUserService {
 
 	private final PasswordPolicy passwordPolicy;
 
+	private final LoginAttemptTracker loginAttemptTracker;
+
 	@Override
 	public AuthenticationResponseRecord login(AuthenticationRequestRecord credentials) {
 		log.debug("Request received to authenticate user: {}", credentials.userName());
-		authenticationManager.authenticate(
-				new UsernamePasswordAuthenticationToken(credentials.userName(), credentials.password()));
+		authenticateWithDelay(credentials);
 		log.debug("Authentication successful for user {}", credentials.userName());
 		IssuedSession session = refreshTokenService.startSession(credentials.userName());
 		log.info("New session started for user {}.", credentials.userName());
 		return toResponse(session);
+	}
+
+	/** Checks the password, unless repeated failures mean this username has to wait. */
+	private void authenticateWithDelay(AuthenticationRequestRecord credentials) {
+		String account = accountName(credentials.userName());
+		loginAttemptTracker.begin(account);
+		boolean recorded = false;
+		try {
+			authenticationManager.authenticate(
+					new UsernamePasswordAuthenticationToken(credentials.userName(), credentials.password()));
+			loginAttemptTracker.succeeded(account);
+			recorded = true;
+		} catch (InternalAuthenticationServiceException e) {
+			throw e;
+		} catch (AuthenticationException e) {
+			loginAttemptTracker.failed(account);
+			recorded = true;
+			throw e;
+		} finally {
+			if (!recorded) {
+				loginAttemptTracker.abandoned(account);
+			}
+		}
+	}
+
+	/**
+	 * The stored spelling of the username, so that every spelling the database
+	 * treats as the same account shares one failure count.
+	 */
+	private String accountName(String userName) {
+		return userRepository.findByUsername(userName).map(UserEntity::getUsername).orElse(userName);
 	}
 
 	@Override
@@ -148,6 +182,7 @@ public class UserServiceImpl implements IUserService {
 		setPassword(user, request.newPassword());
 		String newRecoveryCode = issueRecoveryCode(user);
 		refreshTokenService.revokeAllSessions(user.getId());
+		loginAttemptTracker.succeeded(user.getUsername());
 		log.info("Password of user {} reset with a recovery code. All sessions revoked.", request.userName());
 		return new RecoveryCodeResponseRecord(newRecoveryCode);
 	}

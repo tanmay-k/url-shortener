@@ -7,7 +7,7 @@ import org.springframework.web.accept.ApiVersionResolver;
 import org.springframework.web.accept.PathApiVersionResolver;
 
 @Configuration
-@EnableConfigurationProperties(ShortUrlProperties.class)
+@EnableConfigurationProperties({ ShortUrlProperties.class, LoginDelayProperties.class })
 public class AppConfiguration {
 
 	@Bean

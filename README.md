@@ -28,6 +28,7 @@ Long URLs are hard to share, track and manage. This project turns them into shor
 - A per-user session cap (default 2). Reusing a spent refresh token revokes the whole session.
 - Account deactivation (soft delete) and recovery-code-based password reset. There is no email flow yet.
 - Configurable password policy and per-endpoint rate limits.
+- A growing delay (up to 15 minutes) for a username after repeated failed logins.
 - Versioned REST API (`/api/1/...`) with OpenAPI docs and Swagger UI.
 - Unit and integration test suite with JaCoCo coverage, and a GitHub Actions workflow that reports test results.
 
@@ -125,7 +126,8 @@ Security was reviewed ticket by ticket. Closed items are good material for a dem
 
 **Open (tracked, not yet fixed)**
 - Forwarded headers are not trusted at all, which is right for local use. Behind a reverse proxy every user would share one rate limit until the proxy is configured as trusted [URLS-71].
-- No per-username lockout, non-uniform login timing and errors, and no HTTPS/HSTS enforcement [URLS-54].
+- Someone who keeps failing logins for a username can keep that user waiting if they are logged out and have no recovery code. Closing this needs an email flow [URLS-79].
+- No HTTPS/HSTS enforcement [URLS-74].
 - Username enumeration on registration, because the response differs for a taken name [URLS-13, URLS-55].
 - Short-code enumeration on the public redirect endpoint [URLS-19].
 - Swagger UI and API docs are open in every profile [URLS-11].

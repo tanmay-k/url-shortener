@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.exception.CustomException;
+import com.practice.url_shortner.exception.LoginDelayedException;
 import com.practice.url_shortner.model.ErrorResponse;
 
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,15 @@ public class GlobalExceptionHandler {
 	ResponseEntity<ErrorResponse> handleApplicationException(CustomException exception) {
 		log.error("Request failed with exception.", exception);
 		return buildResponse(exception.getErrorCode());
+	}
+
+	@ExceptionHandler(exception = LoginDelayedException.class)
+	ResponseEntity<ErrorResponse> handleLoginDelayed(LoginDelayedException exception) {
+		log.info("Login refused while the username is delayed.");
+		HttpHeaders headers = new HttpHeaders();
+		// Rounded up, so a client that waits this long is not refused again.
+		headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(exception.getRetryAfter().plusNanos(999_999_999).toSeconds()));
+		return buildResponse(exception.getErrorCode(), headers);
 	}
 
 	@ExceptionHandler(exception = Exception.class)
