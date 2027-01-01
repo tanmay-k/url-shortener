@@ -7,6 +7,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import com.practice.url_shortner.configuration.ShortUrlProperties;
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.entity.UrlMappingEntity;
 import com.practice.url_shortner.entity.UserEntity;
@@ -33,6 +34,8 @@ public class UrlMappingService implements IUrlMappingService {
 	private final IUserEntityToUserResponseRecordMapper userEntityToUserResponseRecordMapper;
 
 	private final IUserRepository userRepository;
+
+	private final ShortUrlProperties shortUrlProperties;
 
 	@Override
 	// Fails fast if a caller wraps this in a transaction, which would break the short code retry loop (see
@@ -69,7 +72,7 @@ public class UrlMappingService implements IUrlMappingService {
 		log.info("New url mapping created for long url {} with short code {}.", longUrl, savedEntity.getShortCode());
 
 		return new NewUrlMappingResponseRecord(savedEntity.getShortCode(),
-				"http://localhost:8080/" + savedEntity.getShortCode());
+				shortUrlProperties.baseUrl() + "/" + savedEntity.getShortCode());
 	}
 
 	/**

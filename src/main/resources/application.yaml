@@ -8,9 +8,16 @@ spring:
 springdoc:
   show-actuator: true
 
+# The only place the port is set. Override it with SERVER_PORT; the addresses below follow it.
+server:
+  port: 8080
+
 app:
+  short-url:
+    # Public address of short links. Set SHORT_URL_BASE_URL in any deployment.
+    base-url: ${SHORT_URL_BASE_URL:http://localhost:${server.port}}
   openapi:
-    server-url: ${OPENAPI_SERVER_URL:http://localhost:8080}
+    server-url: ${OPENAPI_SERVER_URL:http://localhost:${server.port}}
   security:
     jwt-secret: ${JWT_SECRET}
     jwt-issuer: ${JWT_ISSUER:tanmay@localhost}
