@@ -56,7 +56,7 @@ link-lifecycle features on top of it.
   is deferred until a proxy is planned (URLS-71).
 - Related reliability fixes that every later phase depends on: collision-safe
   short-code generation with retry (URLS-8, *implemented*) and a configurable
-  short-URL base (URLS-59, open).
+  short-URL base (URLS-59, *implemented*).
 - Redirect and error-response fixes: redirect with 302 instead of 301 because a
   short link is not permanent (URLS-75, *implemented*), and return 4xx instead of
   500 for client mistakes, including over-long URLs (URLS-76, *implemented*).

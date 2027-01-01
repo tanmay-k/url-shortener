@@ -103,7 +103,6 @@ Work is tracked in Jira (project `URLS`). Besides the three feature phases above
 
 **Scale and operations**
 - Load-test profile and suite. Target: ~100 ms p95 at 1K concurrent users, with read-heavy, write-heavy and mixed scenarios [URLS-41].
-- Configurable short-URL base. It is currently hard-coded to `http://localhost:8080`, so this is needed before any deployment [URLS-59].
 - Better logging strategy and `logback` config [URLS-43].
 - External secrets manager (Vault, AWS Secrets Manager or Azure Key Vault) [URLS-26].
 - Low-priority research: run on AWS (ECS/Fargate and RDS MySQL), developed locally against the Floci emulator with no real cloud spend [URLS-58].
@@ -212,6 +211,8 @@ Copy `.env.example` and fill in the values.
 | `JWT_VALIDITY` | No | `900` | Access-token lifetime in seconds. |
 | `REFRESH_TOKEN_VALIDITY` | No | `P7D` | ISO-8601 duration. Absolute per session. |
 | `MAX_SESSIONS_PER_USER` | No | `2` | Must be at least 1. |
+| `SERVER_PORT` | No | `8080` | Port the app listens on. |
+| `SHORT_URL_BASE_URL` | No | `http://localhost:<port>` | Public address of short links, as an absolute http(s) URL. Set it in any deployment, including Docker with a remapped port. |
 
 Export the variables into your shell before running. `.env` is gitignored, so never commit real secrets.
 
@@ -271,8 +272,11 @@ docker build -t url-shortener .
 docker run -p 8080:8080 \
   -e JWT_SECRET=<your-secret> \
   -e DB_PASSWORD=<db-password> \
+  -e SHORT_URL_BASE_URL=http://localhost:8080 \
   url-shortener
 ```
+
+Set `SHORT_URL_BASE_URL` to the address clients use to reach the app (for example `http://localhost:9000` with `-p 9000:8080`, or your domain behind an ingress). The app can't detect it from inside the container.
 
 The image runs with the `dev` profile, which expects MySQL at `host.docker.internal:3306/url_shortner`.
 

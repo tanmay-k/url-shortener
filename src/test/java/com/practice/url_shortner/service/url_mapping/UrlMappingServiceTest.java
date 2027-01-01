@@ -26,6 +26,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import com.practice.url_shortner.configuration.ShortUrlProperties;
 import com.practice.url_shortner.constants.ErrorCode;
 import com.practice.url_shortner.entity.UrlMappingEntity;
 import com.practice.url_shortner.entity.UserEntity;
@@ -58,7 +59,8 @@ class UrlMappingServiceTest {
 	@BeforeEach
 	void setUp() {
 		urlMappingService = new UrlMappingService(urlMappingRepository, shortCodeGenerator,
-				userEntityToUserResponseRecordMapper, userRepository);
+				userEntityToUserResponseRecordMapper, userRepository,
+				new ShortUrlProperties("https://sho.rt/"));
 	}
 
 	@AfterEach
@@ -89,7 +91,7 @@ class UrlMappingServiceTest {
 		NewUrlMappingResponseRecord response = urlMappingService.createNewMapping("https://example.org/foo");
 
 		assertThat(response.shortCode()).isEqualTo("aB3dE5gH");
-		assertThat(response.shortUrl()).isEqualTo("http://localhost:8080/aB3dE5gH");
+		assertThat(response.shortUrl()).isEqualTo("https://sho.rt/aB3dE5gH");
 	}
 
 	@Test

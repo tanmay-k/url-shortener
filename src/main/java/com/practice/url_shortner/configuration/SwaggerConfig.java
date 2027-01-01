@@ -37,7 +37,7 @@ public class SwaggerConfig {
 	public static final String BEARER_AUTH = "bearerAuth";
 
 	@Bean
-	OpenAPI customOpenAPI(@Value("${app.openapi.server-url:http://localhost:8080}") String serverUrl) {
+	OpenAPI customOpenAPI(@Value("${app.openapi.server-url}") String serverUrl) {
 		Components components = new Components().addSecuritySchemes(BEARER_AUTH,
 				new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")
 						.description("JWT returned by POST /api/1/login."));
