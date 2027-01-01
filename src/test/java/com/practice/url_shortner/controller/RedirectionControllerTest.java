@@ -47,10 +47,10 @@ class RedirectionControllerTest {
 	private ITokenRevocationService tokenRevocationService;
 
 	@Test
-	void sendRedirect_returns301WithLocationHeader_whenMappingExists() throws Exception {
+	void sendRedirect_returns302WithLocationHeader_whenMappingExists() throws Exception {
 		when(urlMappingService.resolveShortCodeToUrl("abc12345")).thenReturn("https://example.org/target");
 
-		mockMvc.perform(get("/abc12345")).andExpect(status().isMovedPermanently())
+		mockMvc.perform(get("/abc12345")).andExpect(status().isFound())
 				.andExpect(header().string("Location", "https://example.org/target"));
 	}
 

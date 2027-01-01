@@ -22,7 +22,7 @@ public class RedirectionController {
 	@Hidden
 	@GetMapping("/{shortCode}")
 	public ResponseEntity<Void> sendRedirect(@PathVariable String shortCode) {
-		return ResponseEntity.status(HttpStatus.MOVED_PERMANENTLY)
+		return ResponseEntity.status(HttpStatus.FOUND)
 				.location(URI.create(urlMappingService.resolveShortCodeToUrl(shortCode))).build();
 	}
 }

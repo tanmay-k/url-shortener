@@ -23,7 +23,9 @@ public enum ErrorCode {
 	USER_NOT_FOUND("USER_NOT_FOUND", "User not found.", HttpStatus.NOT_FOUND),
 	NOT_FOUND("NOT_FOUND", "Not found.", HttpStatus.NOT_FOUND),
 	TOO_MANY_REQUESTS("TOO_MANY_REQUESTS", "Rate limit exceeded. Please try again later.", HttpStatus.TOO_MANY_REQUESTS),
-	INVALID_REQUEST("INVALID_REQUEST", "The request is invalid.", HttpStatus.BAD_REQUEST);
+	INVALID_REQUEST("INVALID_REQUEST", "The request is invalid.", HttpStatus.BAD_REQUEST),
+	METHOD_NOT_ALLOWED("METHOD_NOT_ALLOWED", "The HTTP method is not supported for this resource.", HttpStatus.METHOD_NOT_ALLOWED),
+	UNSUPPORTED_MEDIA_TYPE("UNSUPPORTED_MEDIA_TYPE", "The content type is not supported.", HttpStatus.UNSUPPORTED_MEDIA_TYPE);
 
 	private String errorCode;
 	private String message;
