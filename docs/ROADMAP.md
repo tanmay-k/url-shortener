@@ -51,8 +51,12 @@ link-lifecycle features on top of it.
 - Rate limiter and security filter chain hardening: client IP taken from the
   connection, expiring and size-bounded buckets, public routes ignoring the
   `Authorization` header, one shared short-code route pattern. *(implemented, URLS-52)*
-- Remaining hardening follow-ups (account-status checks, login lockout) are
-  tracked in Jira (URLS-54, URLS-60). Trusting a reverse proxy's forwarded headers
+- A growing delay per username after repeated failed logins, with identical
+  responses and timing for unknown users, wrong passwords and deactivated
+  accounts. *(implemented, URLS-54)*
+  Recovery from the delay by email needs the email flow (URLS-79).
+- Remaining hardening follow-ups (account-status checks) are tracked in Jira
+  (URLS-60). Trusting a reverse proxy's forwarded headers
   is deferred until a proxy is planned (URLS-71).
 - Related reliability fixes that every later phase depends on: collision-safe
   short-code generation with retry (URLS-8, *implemented*) and a configurable

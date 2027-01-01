@@ -44,7 +44,7 @@ public class UserController {
 
 	private final IUserService userService;
 
-	@Operation(summary = "Log in", description = "Exchanges a username and password for a JWT. Send it as 'Authorization: Bearer <token>' on protected endpoints.")
+	@Operation(summary = "Log in", description = "Exchanges a username and password for a JWT. Send it as 'Authorization: Bearer <token>' on protected endpoints. After repeated failures for a username, further attempts get 429 with a Retry-After header.")
 	@SecurityRequirements({})
 	@ApiResponse(responseCode = "200", description = "Login successful")
 	@ApiErrors({ ErrorCode.INVALID_CREDENTIALS })
