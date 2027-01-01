@@ -58,13 +58,32 @@ class ClientErrorIntegrationTest {
 				ErrorCode.UNSUPPORTED_MEDIA_TYPE);
 	}
 
-	@Test
-	void longUrlOver2048Characters_returns400() throws Exception {
-		String longUrl = "https://93.184.216.34/" + "a".repeat(2048);
+	/** A URL of exactly {@code length} characters that passes the other checks. */
+	private static String longUrlOfLength(int length) {
+		String base = "https://93.184.216.34/";
+		return base + "a".repeat(length - base.length());
+	}
 
-		assertError(mockMvc.perform(post("/api/1/short-url")
-				.header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtUtils.createToken("someone"))
-				.contentType(MediaType.APPLICATION_JSON).content("{\"longUrl\":\"" + longUrl + "\"}")),
-				ErrorCode.INVALID_REQUEST);
+	private ResultActions createShortUrl(String userName, String longUrl) throws Exception {
+		return mockMvc.perform(post("/api/1/short-url")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtUtils.createToken(userName))
+				.contentType(MediaType.APPLICATION_JSON).content("{\"longUrl\":\"" + longUrl + "\"}"));
+	}
+
+	@Test
+	void longUrlOf2048Characters_isAccepted() throws Exception {
+		// The limit must not exceed what the column can store.
+		String userName = "user-" + System.nanoTime();
+		mockMvc.perform(post("/api/1/user").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"userName\":\"" + userName + "\",\"password\":\"password123\"}"))
+				.andExpect(status().isCreated());
+
+		createShortUrl(userName, longUrlOfLength(2048)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.shortCode").isNotEmpty());
+	}
+
+	@Test
+	void longUrlOf2049Characters_returns400() throws Exception {
+		assertError(createShortUrl("someone", longUrlOfLength(2049)), ErrorCode.INVALID_REQUEST);
 	}
 }

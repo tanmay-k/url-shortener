@@ -22,7 +22,7 @@ public class UrlMappingEntity {
 	@Column(name = "short_code")
 	private String shortCode;
 
-	@Column(name = "long_url")
+	@Column(name = "long_url", length = 2048)
 	private String longUrl;
 
 	private boolean enabled;
