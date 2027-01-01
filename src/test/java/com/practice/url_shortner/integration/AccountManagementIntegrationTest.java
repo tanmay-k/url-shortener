@@ -493,6 +493,20 @@ class AccountManagementIntegrationTest {
 		mockMvc.perform(get("/" + ownerCode)).andExpect(status().isFound());
 	}
 
+	// ---- redirect caching ----
+
+	@Test
+	void redirect_forbidsBrowsersFromStoringIt() throws Exception {
+		// A stored redirect would keep working after the link stops resolving. The header comes
+		// from Spring Security's defaults; this fails if they are turned off.
+		String userName = newUserName();
+		register(userName);
+		String shortCode = createShortCode(login(userName, PASSWORD).token());
+
+		mockMvc.perform(get("/" + shortCode)).andExpect(status().isFound()).andExpect(
+				header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("no-store")));
+	}
+
 	// ---- defence in depth ----
 
 	@Test
